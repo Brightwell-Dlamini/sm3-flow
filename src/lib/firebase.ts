@@ -1,11 +1,6 @@
-import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json'; // Adjust path if needed
+// DEPRECATED: Firebase has been replaced by Supabase.
+// See src/lib/supabase.ts
 
-const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-
-export { firebaseConfig };
+export const auth = null as any;
+export const db = null as any;
+export const firebaseConfig = {};
