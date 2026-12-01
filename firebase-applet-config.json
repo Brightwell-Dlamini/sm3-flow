@@ -1,4 +1,0 @@
-{
-  "_deprecated": true,
-  "message": "Firebase has been replaced by Supabase. See src/lib/supabase.ts and supabase/schema.sql."
-}
