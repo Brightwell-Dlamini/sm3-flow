@@ -1,0 +1,192 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "System user profiles with role-based access",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "finance", "employee", "support"] }
+      },
+      "required": ["uid", "name", "email", "role"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "A top level project",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "completed", "on-hold"] },
+        "progress": { "type": "number" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "status", "progress", "ownerId", "createdAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Task representing unit of work for a project",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["todo", "in_progress", "done"] },
+        "projectId": { "type": "string" },
+        "assignedTo": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "status", "projectId", "createdAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "CRM customer or deal",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "company": { "type": "string" },
+        "email": { "type": "string" },
+        "salesStage": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["name", "email", "ownerId", "createdAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Financial invoice",
+      "type": "object",
+      "properties": {
+        "amount": { "type": "number" },
+        "customerId": { "type": "string" },
+        "status": { "type": "string", "enum": ["paid", "pending", "overdue"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["amount", "customerId", "status", "createdAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Financial expense",
+      "type": "object",
+      "properties": {
+        "amount": { "type": "number" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["amount", "description", "createdAt"]
+    },
+    "Bug": {
+      "title": "Bug",
+      "description": "Helpdesk issue",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved"] },
+        "reportedBy": { "type": "string" },
+        "assignedTo": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "status", "reportedBy", "createdAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Product catalog item",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "type": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["name", "price", "createdAt"]
+    },
+    "Timesheet": {
+      "title": "Timesheet",
+      "description": "Employee time tracking entries",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "hours": { "type": "number" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["userId", "hours", "description", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User notifications for events or alerts",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["userId", "title", "message", "read", "createdAt"]
+    },
+    "Collaboration": {
+      "title": "Collaboration",
+      "description": "External project collaboration shares",
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "orgCode": { "type": "string" },
+        "projectTitle": { "type": "string" },
+        "collaboratorEmail": { "type": "string" },
+        "sharedBy": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["projectId", "orgCode", "projectTitle", "collaboratorEmail", "sharedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/collaborations/{collaborationId}": {
+      "schema": { "$ref": "#/entities/Collaboration" },
+      "description": "External project collaboration shares"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles and RBAC roles"
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "All system projects"
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "All tasks across projects"
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer contacts and deals"
+    },
+    "/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Billing invoices"
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Business expenses"
+    },
+    "/bugs/{bugId}": {
+      "schema": { "$ref": "#/entities/Bug" },
+      "description": "IT helpdesk bugs"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Products and services offerings"
+    },
+    "/timesheets/{timesheetId}": {
+      "schema": { "$ref": "#/entities/Timesheet" },
+      "description": "Employee logged time"
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "User notifications"
+    }
+  }
+}
