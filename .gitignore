@@ -1,8 +1,9 @@
-node_modules/
-build/
-dist/
-coverage/
+node_modules
+dist
+.env
+.env.local
+*.local
 .DS_Store
-*.log
-.env*
-!.env.example
+sm3flow.db
+sm3flow.db-*
+.vercel
