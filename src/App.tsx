@@ -1,11 +1,28 @@
 /**
- * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SM3-Flow application shell
  */
 
 import React, { useEffect, useState } from "react";
 import { BrowserRouter as Router, Routes, Route, Link, useLocation } from "react-router";
-import { LayoutDashboard, Users, CreditCard, Bug, Briefcase, Box, FileText, Compass, BarChart, Clock, Target, Cog, LogOut, MoreVertical, Menu, Shield, ArrowUp } from "lucide-react";
+import {
+  LayoutDashboard,
+  Users,
+  CreditCard,
+  Bug,
+  Briefcase,
+  Box,
+  FileText,
+  Compass,
+  BarChart,
+  Clock,
+  Target,
+  Cog,
+  LogOut,
+  MoreVertical,
+  Menu,
+  Shield,
+  ArrowUp,
+} from "lucide-react";
 import DashboardScreen from "./screens/DashboardScreen";
 import AutomationScreen from "./screens/AutomationScreen";
 import AIScreen from "./screens/AIScreen";
@@ -24,12 +41,9 @@ import ReportsScreen from "./screens/ReportsScreen";
 import SettingsScreen from "./screens/SettingsScreen";
 import SuperAdminDashboard from "./screens/SuperAdminDashboard";
 import NotificationDropdown from "./components/NotificationDropdown";
-import TaskPopup from "./components/TaskPopup";
-import ChatWidget from "./components/ChatWidget";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import OnboardingTour from "./components/OnboardingTour";
 
 function BackToTopButton() {
   const [isVisible, setIsVisible] = useState(false);
@@ -37,27 +51,18 @@ function BackToTopButton() {
   useEffect(() => {
     const scrollArea = document.getElementById("main-scroll-area");
     if (!scrollArea) return;
-
-    const toggleVisibility = () => {
-      setIsVisible(scrollArea.scrollTop > 300);
-    };
-
+    const toggleVisibility = () => setIsVisible(scrollArea.scrollTop > 300);
     scrollArea.addEventListener("scroll", toggleVisibility);
     return () => scrollArea.removeEventListener("scroll", toggleVisibility);
   }, []);
-
-  const scrollToTop = () => {
-    const scrollArea = document.getElementById("main-scroll-area");
-    if (scrollArea) {
-      scrollArea.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  };
 
   if (!isVisible) return null;
 
   return (
     <button
-      onClick={scrollToTop}
+      onClick={() => {
+        document.getElementById("main-scroll-area")?.scrollTo({ top: 0, behavior: "smooth" });
+      }}
       className="lg:hidden fixed bottom-6 left-1/2 -translate-x-1/2 p-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full shadow-2xl shadow-indigo-500/50 z-[100] transition-transform active:scale-95 flex items-center gap-2"
       aria-label="Back to top"
     >
@@ -142,7 +147,6 @@ function AppContent() {
       className="flex h-screen bg-[#05060a] text-slate-300 font-sans overflow-hidden selection:bg-indigo-500/30 w-full max-w-full transition-colors duration-300"
       id="app-root"
     >
-      {/* Mobile Top Bar */}
       <div className="md:hidden fixed top-0 left-0 right-0 h-16 bg-[#0a0c14] border-b border-slate-800/60 flex items-center justify-between px-4 z-[999]">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center shrink-0 overflow-hidden border border-slate-700">
@@ -234,9 +238,6 @@ function AppContent() {
                   >
                     {item.label}
                   </span>
-                  <div className="absolute left-[calc(100%+8px)] top-1/2 -translate-y-1/2 bg-slate-900/95 backdrop-blur-sm border border-slate-700/80 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-200 shadow-xl opacity-0 scale-90 origin-left pointer-events-none group-hover/navlink:opacity-100 group-hover/navlink:scale-100 transition-all duration-150 z-50 whitespace-nowrap hidden md:group-hover/navlink:block border-l-2 border-l-indigo-500">
-                    {item.label}
-                  </div>
                 </Link>
               );
             })}
@@ -265,28 +266,13 @@ function AppContent() {
               Logout
             </Button>
           </div>
-          <div className={`flex items-center px-1 ${mobileMenuOpen ? "justify-between" : "justify-center"}`}>
-            <span
-              className={`text-[10px] font-bold text-slate-500 uppercase tracking-widest ${
-                mobileMenuOpen ? "block" : "hidden"
-              }`}
-            >
-              Sync Status
-            </span>
-            <div className="w-2 h-2 bg-emerald-500 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.6)] animate-pulse shrink-0" />
-          </div>
         </div>
       </aside>
 
       <main className="flex-1 flex flex-col relative overflow-hidden min-w-0 pt-16 md:pt-0">
-        <div className="absolute top-[-10%] right-[-5%] w-96 h-96 bg-indigo-600/10 rounded-full blur-[120px] pointer-events-none z-0" />
-        <div className="absolute bottom-[-10%] left-[-5%] w-80 h-80 bg-blue-600/5 rounded-full blur-[100px] pointer-events-none z-0" />
-
         <header className="h-16 border-b border-slate-800/60 flex items-center justify-between px-4 md:px-6 z-[100] shrink-0 bg-[#05060a]/80 backdrop-blur-md relative">
-          <div className="flex items-center gap-2 md:gap-4">
-            <div className="flex items-center gap-2 text-lg font-bold text-white capitalize px-2 py-1 -ml-2 rounded-lg">
-              {location.pathname === "/" ? "Dashboard" : location.pathname.substring(1).replace("-", " ")}
-            </div>
+          <div className="flex items-center gap-2 text-lg font-bold text-white capitalize px-2 py-1 -ml-2 rounded-lg">
+            {location.pathname === "/" ? "Dashboard" : location.pathname.substring(1).replace(/-/g, " ")}
           </div>
 
           <div className="flex items-center gap-2 md:gap-4 relative">
@@ -307,15 +293,9 @@ function AppContent() {
               }`}
             >
               <div className="hidden md:flex items-center px-3 py-1.5 bg-indigo-500/10 border border-indigo-500/20 rounded-lg text-[10px] font-mono text-indigo-400 gap-2 font-bold select-all">
-                ORG: {user?.orgCode?.toUpperCase()}
+                ORG: {user.orgCode.toUpperCase()}
               </div>
-              <div className="hidden sm:flex items-center px-3 py-1.5 bg-slate-800/40 border border-slate-700/50 rounded-lg text-[10px] font-mono text-emerald-400 gap-2 font-bold shadow-[0_0_10px_rgba(16,185,129,0.1)]">
-                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                SYSTEM ONLINE
-              </div>
-
               <NotificationDropdown />
-
               <div className="flex items-center gap-2" onClick={() => setShowHeaderIcons(false)}>
                 <Link
                   to="/project-setup"
@@ -365,10 +345,10 @@ function AppContent() {
             <Route path="/automations" element={<AutomationScreen />} />
             <Route path="/ai" element={<AIScreen />} />
             <Route path="/super-admin" element={<SuperAdminDashboard />} />
-            <Route path="*" element={<div className="p-8 text-center text-slate-500">Module coming soon...</div>} />
+            <Route path="*" element={<div className="p-8 text-center text-slate-500">Page not found</div>} />
           </Routes>
           <div className="p-4 text-center mt-auto">
-            <span className="text-[10px] text-slate-600 font-medium">SM3-Flow v2 powered by SM3 Creative</span>
+            <span className="text-[10px] text-slate-600 font-medium">SM3-Flow v2</span>
           </div>
           <BackToTopButton />
         </div>
@@ -383,9 +363,6 @@ export default function App() {
       <Router>
         <AppContent />
         <Toaster theme="dark" closeButton className="bg-slate-900 border-slate-800" />
-        <TaskPopup />
-        <ChatWidget />
-        <OnboardingTour />
       </Router>
     </AuthProvider>
   );
