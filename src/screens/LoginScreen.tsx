@@ -1,10 +1,20 @@
 import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Eye, EyeOff, Building2 } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  Building2,
+  Mail,
+  Lock,
+  ArrowRight,
+  Loader2,
+  Shield,
+  Sparkles,
+  Workflow,
+  BarChart3,
+  Users,
+} from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import PuzzleCaptcha from '../components/PuzzleCaptcha';
 
@@ -17,7 +27,7 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [captchaVerified, setCaptchaVerified] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
 
   const formatEmail = (input: string, org: string) => {
     if (input.includes('@')) return input.toLowerCase().trim();
@@ -90,7 +100,6 @@ export default function LoginScreen() {
           );
         }
 
-        // Ensure profile row exists
         await supabase.from('profiles').upsert({
           id: authData.user.id,
           email: finalEmail,
@@ -98,7 +107,7 @@ export default function LoginScreen() {
         });
 
         setOrgCode(cleanedOrgCode);
-        toast.success('Signed in successfully');
+        toast.success('Welcome back');
       } else {
         const { data: existingOrg } = await supabase
           .from('organizations')
@@ -156,8 +165,9 @@ export default function LoginScreen() {
           vat_rate: '20',
         });
 
-        toast.success('Registration successful. Your organization is pending approval.');
+        toast.success('Organization registered. Awaiting administrator approval.');
         setIsLogin(true);
+        setCaptchaVerified(false);
       }
     } catch (err: any) {
       console.error(err);
@@ -167,66 +177,208 @@ export default function LoginScreen() {
     }
   };
 
+  const fieldClass =
+    'w-full h-12 rounded-xl bg-white/[0.03] border border-white/[0.08] text-slate-100 placeholder:text-slate-600 pl-11 pr-4 text-sm outline-none transition-all duration-200 focus:border-indigo-500/50 focus:bg-white/[0.05] focus:ring-4 focus:ring-indigo-500/10';
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#05060a] p-4 font-sans">
-      <div className="w-full max-w-md bg-[#0a0c14] border border-slate-800/60 rounded-3xl p-8 shadow-2xl relative overflow-hidden">
-        <div className="absolute top-[-50px] left-[-50px] w-40 h-40 bg-indigo-600/20 rounded-full blur-[80px] pointer-events-none z-0" />
+    <div className="min-h-screen w-full flex bg-[#07080f] text-slate-200 font-sans antialiased">
+      {/* Left brand panel — desktop */}
+      <aside className="hidden lg:flex lg:w-[46%] xl:w-[48%] relative flex-col justify-between overflow-hidden px-12 xl:px-16 py-12 border-r border-white/[0.06]">
+        {/* Atmosphere */}
+        <div className="pointer-events-none absolute inset-0">
+          <div className="absolute -top-32 -left-24 w-[420px] h-[420px] rounded-full bg-indigo-600/25 blur-[120px]" />
+          <div className="absolute bottom-0 right-0 w-[380px] h-[380px] rounded-full bg-violet-600/15 blur-[110px]" />
+          <div className="absolute top-1/2 left-1/3 w-64 h-64 rounded-full bg-cyan-500/10 blur-[90px]" />
+          <div
+            className="absolute inset-0 opacity-[0.35]"
+            style={{
+              backgroundImage:
+                'radial-gradient(circle at 1px 1px, rgba(148,163,184,0.12) 1px, transparent 0)',
+              backgroundSize: '28px 28px',
+            }}
+          />
+        </div>
 
         <div className="relative z-10">
-          <div className="flex flex-col items-center gap-3 mb-8 justify-center">
-            <div className="flex items-center justify-center w-16 h-16 bg-gradient-to-br from-indigo-600 to-blue-500 rounded-2xl shadow-lg shadow-indigo-500/20">
-              <span className="text-white font-black text-2xl tracking-tighter">SF</span>
+          <div className="inline-flex items-center gap-3">
+            <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-600 shadow-lg shadow-indigo-500/30 flex items-center justify-center ring-1 ring-white/20">
+              <span className="text-white font-black text-sm tracking-tight">SF</span>
             </div>
-            <span className="font-bold text-white tracking-tight text-2xl italic mt-2">
-              SM3-Flow <span className="text-indigo-400 font-normal text-sm">v2</span>
-            </span>
+            <div>
+              <p className="text-white font-semibold tracking-tight text-lg leading-none">SM3-Flow</p>
+              <p className="text-[11px] text-slate-500 mt-1 uppercase tracking-[0.18em]">Operations OS</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative z-10 max-w-md space-y-8">
+          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-400/20 bg-indigo-500/10 px-3 py-1 text-[11px] font-medium text-indigo-200">
+            <Sparkles className="w-3.5 h-3.5" />
+            Multi-tenant business platform
+          </div>
+
+          <h1 className="text-4xl xl:text-[2.75rem] font-semibold text-white tracking-tight leading-[1.15]">
+            Run projects, people, and money in one calm workspace.
+          </h1>
+
+          <p className="text-slate-400 text-[15px] leading-relaxed">
+            Sign in with your organization code to access live data secured by your workspace roles.
+            No demo accounts — only real teams and real records.
+          </p>
+
+          <ul className="space-y-4 pt-2">
+            {[
+              { icon: Workflow, title: 'Projects & tasks', desc: 'Kanban and lists tied to your org' },
+              { icon: Users, title: 'CRM & team', desc: 'Customers and memberships, role-aware' },
+              { icon: BarChart3, title: 'Finance pulse', desc: 'Invoices and expenses from the ledger' },
+            ].map((item) => (
+              <li key={item.title} className="flex gap-3 items-start">
+                <div className="mt-0.5 h-9 w-9 rounded-xl bg-white/[0.04] border border-white/[0.07] flex items-center justify-center text-indigo-300 shrink-0">
+                  <item.icon className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-slate-100">{item.title}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{item.desc}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <p className="relative z-10 text-[11px] text-slate-600">
+          Secured with Supabase Auth · Row-level isolation per organization
+        </p>
+      </aside>
+
+      {/* Right form panel */}
+      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-10 relative">
+        <div className="pointer-events-none absolute inset-0 lg:hidden">
+          <div className="absolute -top-20 right-0 w-72 h-72 rounded-full bg-indigo-600/20 blur-[100px]" />
+        </div>
+
+        <div className="w-full max-w-[420px] relative z-10">
+          {/* Mobile brand */}
+          <div className="lg:hidden flex items-center gap-3 mb-10">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+              <span className="text-white font-black text-xs">SF</span>
+            </div>
+            <div>
+              <p className="text-white font-semibold tracking-tight">SM3-Flow</p>
+              <p className="text-[10px] text-slate-500 uppercase tracking-widest">Operations OS</p>
+            </div>
+          </div>
+
+          <div className="mb-8">
+            <h2 className="text-2xl sm:text-[1.65rem] font-semibold text-white tracking-tight">
+              {isLogin ? 'Sign in to your workspace' : 'Register an organization'}
+            </h2>
+            <p className="text-sm text-slate-500 mt-2 leading-relaxed">
+              {isLogin
+                ? 'Use the organization code issued for your company, then your email and password.'
+                : 'Create a new organization. Access stays pending until a platform admin approves it.'}
+            </p>
+          </div>
+
+          {/* Mode switch */}
+          <div className="mb-7 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06] grid grid-cols-2 gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setIsLogin(true);
+                setCaptchaVerified(false);
+              }}
+              className={`h-10 rounded-lg text-sm font-medium transition-all ${
+                isLogin
+                  ? 'bg-white/[0.08] text-white shadow-sm'
+                  : 'text-slate-500 hover:text-slate-300'
+              }`}
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsLogin(false);
+                setCaptchaVerified(false);
+              }}
+              className={`h-10 rounded-lg text-sm font-medium transition-all ${
+                !isLogin
+                  ? 'bg-white/[0.08] text-white shadow-sm'
+                  : 'text-slate-500 hover:text-slate-300'
+              }`}
+            >
+              Register
+            </button>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label className="text-slate-400 text-xs uppercase tracking-wider font-bold">Organization Code</Label>
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-medium text-slate-400 uppercase tracking-wider pl-0.5">
+                Organization code
+              </label>
               <div className="relative">
-                <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                <Input
+                <Building2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <input
                   type="text"
                   required
                   value={orgCodeInput}
                   onChange={(e) => setOrgCodeInput(e.target.value)}
-                  className="bg-[#05060a] border-slate-800/60 text-slate-200 focus-visible:ring-indigo-500 pl-10"
-                  placeholder="your-org-code"
+                  className={fieldClass}
+                  placeholder="e.g. platform or acme"
                   autoComplete="organization"
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label className="text-slate-400 text-xs uppercase tracking-wider font-bold">Email or Username</Label>
-              <Input
-                type="text"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="bg-[#05060a] border-slate-800/60 text-slate-200 focus-visible:ring-indigo-500"
-                placeholder="name@company.com"
-                autoComplete="username"
-              />
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-medium text-slate-400 uppercase tracking-wider pl-0.5">
+                Email
+              </label>
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <input
+                  type="text"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={fieldClass}
+                  placeholder="you@company.com"
+                  autoComplete="username"
+                />
+              </div>
             </div>
 
-            <div className="space-y-2 relative">
-              <Label className="text-slate-400 text-xs uppercase tracking-wider font-bold">Password</Label>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between pl-0.5">
+                <label className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
+                  Password
+                </label>
+                {isLogin && (
+                  <button
+                    type="button"
+                    onClick={handleForgotPassword}
+                    className="text-[11px] text-indigo-400 hover:text-indigo-300 transition-colors"
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
               <div className="relative">
-                <Input
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <input
                   type={showPassword ? 'text' : 'password'}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="bg-[#05060a] border-slate-800/60 text-slate-200 focus-visible:ring-indigo-500 pr-10"
+                  className={`${fieldClass} pr-11`}
+                  placeholder="••••••••"
                   autoComplete={isLogin ? 'current-password' : 'new-password'}
+                  minLength={6}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-300"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 p-1"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -235,48 +387,52 @@ export default function LoginScreen() {
             </div>
 
             {isLogin && (
-              <div className="flex items-center justify-between">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="w-4 h-4 rounded border-slate-700 bg-[#05060a] text-indigo-500 focus:ring-indigo-500/50"
-                  />
-                  <span className="text-xs text-slate-400">Remember me</span>
-                </label>
-                <button type="button" onClick={handleForgotPassword} className="text-xs text-indigo-400 hover:text-indigo-300">
-                  Forgot password?
-                </button>
-              </div>
+              <label className="flex items-center gap-2.5 cursor-pointer select-none pt-1">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-600 bg-transparent text-indigo-500 focus:ring-indigo-500/40"
+                />
+                <span className="text-xs text-slate-400">Keep me signed in on this device</span>
+              </label>
             )}
 
-            <PuzzleCaptcha onSuccess={() => setCaptchaVerified(true)} />
+            <div className="pt-1">
+              <PuzzleCaptcha
+                key={isLogin ? 'login' : 'register'}
+                onSuccess={() => setCaptchaVerified(true)}
+              />
+            </div>
 
-            <Button
+            <button
               type="submit"
               disabled={loading || !captchaVerified}
-              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/20 border-none py-6 rounded-xl text-md font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+              className="group w-full h-12 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none transition-all flex items-center justify-center gap-2 mt-1"
             >
-              {loading
-                ? 'Please wait...'
-                : isLogin
-                  ? 'Sign in'
-                  : 'Register organization'}
-            </Button>
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Please wait
+                </>
+              ) : (
+                <>
+                  {isLogin ? 'Sign in' : 'Create organization'}
+                  <ArrowRight className="w-4 h-4 opacity-80 group-hover:translate-x-0.5 transition-transform" />
+                </>
+              )}
+            </button>
           </form>
 
-          <div className="mt-6 pt-6 border-t border-slate-800/60 text-center">
-            <button
-              type="button"
-              onClick={() => setIsLogin(!isLogin)}
-              className="text-xs text-indigo-400 hover:text-indigo-300 font-medium"
-            >
-              {isLogin ? 'Need an organization? Register' : 'Already registered? Sign in'}
-            </button>
+          <div className="mt-8 flex items-start gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-3">
+            <Shield className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
+            <p className="text-[11px] text-slate-500 leading-relaxed">
+              Access is scoped to your organization. New registrations require platform approval before
+              anyone on that workspace can sign in.
+            </p>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
