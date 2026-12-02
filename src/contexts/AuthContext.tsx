@@ -1,11 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { User as FirebaseUser, onAuthStateChanged, signOut } from 'firebase/auth';
-import { doc, getDoc, setDoc, onSnapshot, updateDoc } from 'firebase/firestore';
-import { auth, db } from '../lib/firebase';
+import { Session, User as SupabaseUser } from '@supabase/supabase-js';
+import { supabase, Profile, OrgSettings, UserRole } from '../lib/supabase';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-
-export type UserRole = 'admin' | 'finance' | 'employee' | 'support' | 'super_admin';
 
 interface AppUser {
   uid: string;
@@ -13,22 +10,14 @@ interface AppUser {
   name: string;
   role: UserRole;
   orgCode: string;
+  orgId: string;
   photoURL?: string;
   lastActive?: string;
 }
 
-interface OrgSettings {
-  currency: string;
-  theme: string;
-  logoURL: string;
-  orgName: string;
-  localization: string;
-  vatRate: string;
-}
-
 interface AuthContextType {
   user: AppUser | null;
-  firebaseUser: FirebaseUser | null;
+  firebaseUser: SupabaseUser | null;
   settings: OrgSettings | null;
   loading: boolean;
   logout: () => Promise<void>;
@@ -40,7 +29,8 @@ const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 export const useAuth = () => useContext(AuthContext);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [supabaseUser, setSupabaseUser] = useState<SupabaseUser | null>(null);
   const [user, setUser] = useState<AppUser | null>(null);
   const [settings, setSettings] = useState<OrgSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,91 +42,215 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    let unsubscribeDoc: () => void;
-    let unsubscribeSettings: () => void;
-    let heartbeatInterval: NodeJS.Timeout;
+    let profileChannel: ReturnType<typeof supabase.channel> | null = null;
+    let settingsChannel: ReturnType<typeof supabase.channel> | null = null;
+    let heartbeatInterval: ReturnType<typeof setInterval> | null = null;
 
-    const unsubscribeAuth = onAuthStateChanged(auth, async (fUser) => {
-      setFirebaseUser(fUser);
-      if (fUser && orgCode) {
-        const userRef = doc(db, 'organizations', orgCode, 'users', fUser.uid);
-        const settingsRef = doc(db, 'organizations', orgCode, 'settings', 'app');
-        
-        unsubscribeSettings = onSnapshot(settingsRef, (docSnap) => {
-           if(docSnap.exists()) {
-             setSettings(docSnap.data() as OrgSettings);
-             if (docSnap.data().theme) {
-               document.documentElement.setAttribute('data-theme', docSnap.data().theme);
-             }
-           } else {
-             setSettings({
-               currency: 'USD ($)',
-               theme: 'dark',
-               localization: 'English (US)',
-               vatRate: '20',
-               logoURL: '',
-               orgName: orgCode.toUpperCase()
-             });
-           }
-        }, (err) => {
-            console.error("Error fetching settings:", err);
-            // Don't modify loading state since user doc might succeed, just suppress error
-        });
+    const loadUserData = async (authUser: SupabaseUser, code: string | null) => {
+      if (!code) {
+        setUser(null);
+        setSettings(null);
+        setLoading(false);
+        return;
+      }
 
-        unsubscribeDoc = onSnapshot(userRef, async (docSnap) => {
-          if (docSnap.exists()) {
-            const data = docSnap.data();
-            if (data.status && data.status !== 'Approved') {
-                await signOut(auth);
-                setUser(null);
-                setSettings(null);
-                if (data.status === 'Suspended') {
-                    toast.error("Your account has been suspended. Contact your admin for more information.");
-                } else {
-                    toast.error(`Account is ${data.status}. Waiting for approval.`);
-                }
-            } else {
-                setUser({ ...data, orgCode } as AppUser);
-            }
+      try {
+        const { data: org, error: orgError } = await supabase
+          .from('organizations')
+          .select('id, code, name, status')
+          .eq('code', code.toLowerCase())
+          .maybeSingle();
+
+        if (orgError || !org) {
+          setUser(null);
+          setSettings(null);
+          setLoading(false);
+          return;
+        }
+
+        if (org.status && org.status !== 'Approved') {
+          toast.error(`Organization is ${org.status}. Contact Super Admin.`);
+          await supabase.auth.signOut();
+          setUser(null);
+          setSettings(null);
+          setLoading(false);
+          return;
+        }
+
+        const { data: profile, error: profileError } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', authUser.id)
+          .maybeSingle();
+
+        if (profileError || !profile) {
+          setUser(null);
+          setSettings(null);
+          setLoading(false);
+          return;
+        }
+
+        if (profile.status && profile.status !== 'Approved') {
+          await supabase.auth.signOut();
+          setUser(null);
+          setSettings(null);
+          if (profile.status === 'Suspended') {
+            toast.error('Your account has been suspended. Contact your admin for more information.');
           } else {
-             setUser(null);
+            toast.error(`Account is ${profile.status}. Waiting for approval.`);
           }
           setLoading(false);
-        }, (err) => {
-           console.error("Error fetching user role", err);
-           setUser(null);
-           setLoading(false);
+          return;
+        }
+
+        setUser({
+          uid: profile.id,
+          email: profile.email,
+          name: profile.name,
+          role: profile.role as UserRole,
+          orgCode: org.code,
+          orgId: org.id,
+          photoURL: profile.photo_url || undefined,
+          lastActive: profile.last_active || undefined,
         });
+
+        const { data: orgSettings } = await supabase
+          .from('org_settings')
+          .select('*')
+          .eq('org_id', org.id)
+          .maybeSingle();
+
+        if (orgSettings) {
+          setSettings(orgSettings as OrgSettings);
+          if (orgSettings.theme) {
+            document.documentElement.setAttribute('data-theme', orgSettings.theme);
+          }
+        } else {
+          setSettings({
+            org_id: org.id,
+            currency: 'USD ($)',
+            theme: 'dark',
+            localization: 'English (US)',
+            vat_rate: '20',
+            logo_url: '',
+            org_name: org.name || org.code.toUpperCase(),
+          });
+        }
 
         const ping = async () => {
           try {
-            await updateDoc(userRef, { lastActive: new Date().toISOString() });
-          } catch (e) {}
+            await supabase
+              .from('profiles')
+              .update({ last_active: new Date().toISOString() })
+              .eq('id', authUser.id);
+          } catch (_) {}
         };
         ping();
         heartbeatInterval = setInterval(ping, 60000);
+
+        profileChannel = supabase
+          .channel(`profile:${authUser.id}`)
+          .on(
+            'postgres_changes',
+            {
+              event: '*',
+              schema: 'public',
+              table: 'profiles',
+              filter: `id=eq.${authUser.id}`,
+            },
+            (payload) => {
+              const p = payload.new as Profile;
+              if (p.status && p.status !== 'Approved') {
+                supabase.auth.signOut();
+                setUser(null);
+                toast.error(`Account is ${p.status}.`);
+              } else {
+                setUser((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        name: p.name,
+                        role: p.role as UserRole,
+                        photoURL: p.photo_url || undefined,
+                        lastActive: p.last_active || undefined,
+                      }
+                    : null
+                );
+              }
+            }
+          )
+          .subscribe();
+
+        settingsChannel = supabase
+          .channel(`settings:${org.id}`)
+          .on(
+            'postgres_changes',
+            {
+              event: '*',
+              schema: 'public',
+              table: 'org_settings',
+              filter: `org_id=eq.${org.id}`,
+            },
+            (payload) => {
+              const s = payload.new as OrgSettings;
+              setSettings(s);
+              if (s.theme) {
+                document.documentElement.setAttribute('data-theme', s.theme);
+              }
+            }
+          )
+          .subscribe();
+      } catch (err) {
+        console.error('Auth load error:', err);
+        setUser(null);
+        setSettings(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    supabase.auth.getSession().then(({ data: { session: s } }) => {
+      setSession(s);
+      setSupabaseUser(s?.user ?? null);
+      if (s?.user) {
+        loadUserData(s.user, orgCode);
+      } else {
+        setLoading(false);
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, s) => {
+      setSession(s);
+      setSupabaseUser(s?.user ?? null);
+      if (s?.user) {
+        setLoading(true);
+        loadUserData(s.user, orgCode);
       } else {
         setUser(null);
         setSettings(null);
         setLoading(false);
-        if (unsubscribeDoc) unsubscribeDoc();
-        if (unsubscribeSettings) unsubscribeSettings();
+        if (profileChannel) supabase.removeChannel(profileChannel);
+        if (settingsChannel) supabase.removeChannel(settingsChannel);
         if (heartbeatInterval) clearInterval(heartbeatInterval);
       }
     });
 
     return () => {
-        unsubscribeAuth();
-        if (unsubscribeDoc) unsubscribeDoc();
-        if (unsubscribeSettings) unsubscribeSettings();
-        if (heartbeatInterval) clearInterval(heartbeatInterval);
+      subscription.unsubscribe();
+      if (profileChannel) supabase.removeChannel(profileChannel);
+      if (settingsChannel) supabase.removeChannel(settingsChannel);
+      if (heartbeatInterval) clearInterval(heartbeatInterval);
     };
   }, [orgCode]);
 
   const logout = async () => {
-    await signOut(auth);
+    await supabase.auth.signOut();
     localStorage.removeItem('orgCode');
     setOrgCodeState(null);
+    setUser(null);
+    setSettings(null);
   };
 
   if (loading) {
@@ -148,7 +262,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, firebaseUser, settings, loading, logout, setOrgCode }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        firebaseUser: supabaseUser,
+        settings,
+        loading,
+        logout,
+        setOrgCode,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
